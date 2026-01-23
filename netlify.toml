@@ -1,0 +1,10 @@
+[build]
+  command = "echo 'Using pre-built output'"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Use the Next.js runtime
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

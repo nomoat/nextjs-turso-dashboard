@@ -1,0 +1,100 @@
+{
+  "name": "cc-tools",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "predev": "pkill -f 'concurrently.*relay.*spa.*landing' || true",
+    "dev": "concurrently -n relay,spa,landing -c green,red,cyan \"pnpm --filter relay run dev\" \"pnpm --filter cc-frontend run dev -- --port 5173\" \"pnpm --filter landing run dev\"",
+    "test:multi-relay": "node scripts/test-multi-relay.js",
+    "test:jsonl": "pnpm --filter cc-frontend run test:jsonl",
+    "build": "npm run frontend:build && npm run backend:build",
+    "build:single": "npm run frontend:build && npm run backend:build:single",
+    "build:npm": "./build-npm-package.sh",
+    "test:npm": "./test-npm-package.sh",
+    "release:cc": "./scripts/release-ccc.sh",
+    "build:cc:production": "./scripts/build-cc-production.sh",
+    "relay:dev": "cd relay && PORT=$(node ../scripts/setup-dev-environment.js relay) npm run dev",
+    "supabase:check": "node scripts/check-supabase.js",
+    "supabase:push:dev": "cd relay && supabase db push",
+    "supabase:push:prod": "cd relay && supabase link --project-ref jqxalgcstcdvnsitjiag && supabase db push",
+    "frontend:dev": "cd frontend && FRONTEND_PORT=$(node ../scripts/setup-dev-environment.js frontend) npm run dev -- --port $(node ../scripts/setup-dev-environment.js frontend) --open",
+    "frontend:build": "cd frontend && npm run build",
+    "cargo": "node scripts/cargo.js",
+    "backend:dev": "BACKEND_PORT=$(node scripts/setup-dev-environment.js backend) npm run backend:dev:watch",
+    "backend:build": "npm run cargo -- build --release --manifest-path backend/Cargo.toml",
+    "backend:dev:watch": "RUST_LOG=debug DISABLE_WORKTREE_ORPHAN_CLEANUP=1 CC_USE_LONG_POLLING=true BACKEND_PORT=$(node scripts/setup-dev-environment.js backend) VIBE_RELAY_URL=ws://localhost:3332/backend-ws npm run cargo -- watch -w backend -x 'run --manifest-path backend/Cargo.toml'",
+    "backend:build:single": "npm run cargo -- build --release --manifest-path backend/Cargo.toml",
+    "backend:run": "npm run cargo -- run --manifest-path backend/Cargo.toml",
+    "backend:test": "npm run cargo -- test --lib",
+    "test": "pnpm run -r test",
+    "test:watch": "pnpm run -r test:watch",
+    "generate-types": "cd backend && cargo run --bin generate_types",
+    "generate-proto": "npx buf generate backend/proto",
+    "prepare-db": "node scripts/prepare-db.js",
+    "dev:clear-ports": "node scripts/setup-dev-environment.js clear",
+    "dev:ports": "node scripts/setup-dev-environment.js get",
+    "temporal:build": "tsc -p temporal/tsconfig.json",
+    "temporal:worker": "./scripts/start-temporal-worker.sh",
+    "temporal:worker:dev": "tsx temporal/src/start-workers.ts",
+    "temporal:worker:prod": "node temporal/dist/start-workers.js",
+    "prepare": "husky || true"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "^1.47.2",
+    "@bufbuild/protoc-gen-es": "^2.10.1",
+    "concurrently": "^8.2.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.1.5",
+    "tsx": "^4.20.3",
+    "typescript": "^5.0.0",
+    "vite": "^6.3.5"
+  },
+  "engines": {
+    "node": ">=18",
+    "pnpm": ">=8"
+  },
+  "pnpm": {
+    "overrides": {
+      "zod": "^3.25.76"
+    }
+  },
+  "dependencies": {
+    "@clerk/backend": "^2.9.3",
+    "@clerk/clerk-sdk-node": "^4.13.23",
+    "@libsql/client": "^0.15.10",
+    "@temporalio/activity": "^1.11.7",
+    "@temporalio/client": "^1.11.7",
+    "@temporalio/common": "^1.11.7",
+    "@temporalio/worker": "^1.11.7",
+    "@temporalio/workflow": "^1.11.7",
+    "@trpc/server": "^10.45.2",
+    "ai": "^5.0.0",
+    "cctoolsvm": "0.3.1",
+    "date-fns": "^4.1.0",
+    "dotenv": "^17.2.1",
+    "use-immer": "^0.11.0",
+    "ws": "^8.18.3"
+  },
+  "lint-staged": {
+    "package.json": [
+      "sh -c 'cd frontend && pnpm run build'",
+      "sh -c 'cd relay && pnpm run build'",
+      "sh -c 'cargo build --bin ccc'"
+    ],
+    "frontend/**/*.{ts,tsx,js,jsx}": [
+      "sh -c 'cd frontend && pnpm run build'"
+    ],
+    "relay/**/*.{ts,js}": [
+      "sh -c 'cd relay && pnpm run build'"
+    ],
+    "backend/**/*.rs": [
+      "sh -c 'cargo build --bin ccc'"
+    ],
+    "backend/migrations/*.sql": [
+      "node scripts/validate-migration-timestamps.js"
+    ],
+    "relay/supabase/migrations/*.sql": [
+      "node scripts/validate-migration-timestamps.js"
+    ]
+  }
+}

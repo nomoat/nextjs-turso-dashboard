@@ -1,64 +1,104 @@
-<div align="center"><strong>Next.js 15 Admin Dashboard Template</strong></div>
-<div align="center">Built with the Next.js App Router</div>
-<br />
-<div align="center">
-<a href="https://next-admin-dash.vercel.app/">Demo</a>
-<span> · </span>
-<a href="https://vercel.com/templates/next.js/admin-dashboard-tailwind-postgres-react-nextjs">Clone & Deploy</a>
-<span>
-</div>
+# Next.js Admin Dashboard with Turso
 
-## Overview
+A product admin dashboard built with Next.js 15 App Router and Turso SQLite database, optimized for Netlify deployment.
 
-This is a starter template using the following stack:
+## Stack
 
-- Framework - [Next.js (App Router)](https://nextjs.org)
-- Language - [TypeScript](https://www.typescriptlang.org)
-- Auth - [Auth.js](https://authjs.dev)
-- Database - [Postgres](https://vercel.com/postgres)
-- Deployment - [Vercel](https://vercel.com/docs/concepts/next.js/overview)
-- Styling - [Tailwind CSS](https://tailwindcss.com)
-- Components - [Shadcn UI](https://ui.shadcn.com/)
-- Analytics - [Vercel Analytics](https://vercel.com/analytics)
-- Formatting - [Prettier](https://prettier.io)
+- **Framework** - [Next.js 15](https://nextjs.org) (App Router)
+- **Language** - [TypeScript](https://www.typescriptlang.org)
+- **Database** - [Turso](https://turso.tech) (SQLite via HTTP API)
+- **Deployment** - [Netlify](https://netlify.com)
+- **Styling** - [Tailwind CSS](https://tailwindcss.com)
+- **Components** - [Shadcn UI](https://ui.shadcn.com/)
 
-This template uses the new Next.js App Router. This includes support for enhanced layouts, colocation of components, tests, and styles, component-level data fetching, and more.
+## Architecture
+
+This template uses **Turso's HTTP API directly** (no native bindings), making it fully compatible with Netlify Functions which don't support native Node.js modules.
+
+Key features:
+- Pure `fetch` calls to Turso HTTP API
+- No ORM required (raw SQL queries)
+- Works in serverless environments without native bindings
+- Server-side rendering with `force-dynamic`
 
 ## Getting Started
 
-During the deployment, Vercel will prompt you to create a new Postgres database. This will add the necessary environment variables to your project.
-
-Inside the Vercel Postgres dashboard, create a table based on the schema defined in this repository.
-
-```sql
-CREATE TYPE status AS ENUM ('active', 'inactive', 'archived');
-
-CREATE TABLE products (
-  id SERIAL PRIMARY KEY,
-  image_url TEXT NOT NULL,
-  name TEXT NOT NULL,
-  status status NOT NULL,
-  price NUMERIC(10, 2) NOT NULL,
-  stock INTEGER NOT NULL,
-  available_at TIMESTAMP NOT NULL
-);
-```
-
-Then, uncomment `app/api/seed.ts` and hit `http://localhost:3000/api/seed` to seed the database with products.
-
-Next, copy the `.env.example` file to `.env` and update the values. Follow the instructions in the `.env.example` file to set up your GitHub OAuth application.
+### 1. Create a Turso Database
 
 ```bash
-npm i -g vercel
-vercel link
-vercel env pull
+# Install Turso CLI
+brew install tursodatabase/tap/turso
+
+# Login
+turso auth login
+
+# Create database
+turso db create my-dashboard
+
+# Get database URL
+turso db show my-dashboard --url
+
+# Create auth token
+turso db tokens create my-dashboard
 ```
 
-Finally, run the following commands to start the development server:
+### 2. Set Environment Variables
+
+Copy `.env.example` to `.env.local`:
+
+```bash
+cp .env.example .env.local
+```
+
+Update with your Turso credentials:
+
+```
+TURSO_DATABASE_URL=libsql://your-database.turso.io
+TURSO_AUTH_TOKEN=your-auth-token
+```
+
+### 3. Install Dependencies
 
 ```bash
 pnpm install
-pnpm dev
 ```
 
-You should now be able to access the application at http://localhost:3000.
+### 4. Seed the Database
+
+Start the dev server and hit the seed endpoint:
+
+```bash
+pnpm dev
+# Then visit http://localhost:3000/api/seed
+```
+
+This creates the products table and seeds 10 sample products.
+
+### 5. View the Dashboard
+
+Open http://localhost:3000 to see the dashboard with product data.
+
+## Database Schema
+
+```sql
+CREATE TABLE products (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  image_url TEXT NOT NULL,
+  name TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('active', 'inactive', 'archived')),
+  price REAL NOT NULL,
+  stock INTEGER NOT NULL,
+  available_at TEXT NOT NULL
+);
+```
+
+## Netlify Deployment
+
+1. Push your code to a Git repository
+2. Connect to Netlify
+3. Set environment variables in Netlify dashboard:
+   - `TURSO_DATABASE_URL`
+   - `TURSO_AUTH_TOKEN`
+4. Deploy
+
+The template works without any special configuration since it uses HTTP API instead of native bindings.
