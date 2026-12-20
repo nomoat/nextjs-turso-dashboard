@@ -102,3 +102,9 @@ CREATE TABLE products (
 4. Deploy
 
 The template works without any special configuration since it uses HTTP API instead of native bindings.
+
+## License
+
+Original additions and modifications for the Turso dashboard use
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE.md). The upstream Vercel template
+retains its [MIT license](NOTICE).
